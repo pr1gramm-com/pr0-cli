@@ -22,21 +22,12 @@ function mimeFor(file: string): string {
 
 export async function doUpload(file: string, tags: string, comment?: string, schedule?: string): Promise<string> {
   const { client } = createCliContext();
-
-  // Step 1: Upload file
   const data = readFileSync(file);
-  const boundary = `----pr0${Date.now()}`;
 
-  const parts: string[] = [];
-  parts.push(`--${boundary}`);
-  parts.push(`Content-Disposition: form-data; name="image"; filename="${basename(file)}"`);
-  parts.push(`Content-Type: ${mimeFor(file)}`);
-  parts.push("");
-  parts.push(data.toString("binary"));
-  parts.push(`--${boundary}--`);
-  parts.push("");
-
-  const body = new Blob([parts.join("\r\n")], { type: `multipart/form-data; boundary=${boundary}` });
+  // Step 1: Upload file via FormData
+  const fd = new FormData();
+  fd.append("image", new Blob([data], { type: mimeFor(file) }), basename(file));
+  fd.append("_nonce", client.nonce);
 
   const res1 = await fetch("https://pr0gramm.com/api/items/upload", {
     method: "POST",
@@ -44,7 +35,7 @@ export async function doUpload(file: string, tags: string, comment?: string, sch
       Cookie: client.cookieStr,
       "User-Agent": "pr0-cli/0.1",
     },
-    body,
+    body: fd,
   });
 
   if (!res1.ok) {
@@ -55,15 +46,15 @@ export async function doUpload(file: string, tags: string, comment?: string, sch
   const { key } = (await res1.json()) as UploadKey;
 
   // Step 2: Post item
-  const postBody: Record<string, string> = { key, tags };
-  if (comment) postBody.comment = comment;
+  const body: Record<string, string> = { key, tags };
+  if (comment) body.comment = comment;
   if (schedule) {
     const [date, time] = schedule.split(" ");
-    postBody.scheduleDate = date;
-    postBody.scheduleTime = time ?? "12:00";
+    body.scheduleDate = date;
+    body.scheduleTime = time ?? "12:00";
   }
 
-  const result = await client.req<PostResult>("POST", "/items/post", postBody);
+  const result = await client.req<PostResult>("POST", "/items/post", body);
   return `✓ Upload erfolgreich: https://pr0gramm.com/new/${result.item.id}`;
 }
 

@@ -43,15 +43,15 @@ describe("renderCommentThread", () => {
 });
 
 describe("renderInboxPending", () => {
-  it("shows non-zero counts", () => {
-    const p: InboxPending = { messages: 2, comments: 5, notifications: 0, follows: 1, digests: 0 };
+  it("shows non-zero counts from array length", () => {
+    const p: InboxPending = { messages: [{id:1},{id:2}], comments: [{id:3},{id:4},{id:5}], digests: [] };
     const out = renderInboxPending(p);
     expect(out).toContain("2");
-    expect(out).toContain("5");
+    expect(out).toContain("3");
   });
 
-  it("shows empty message when all zero", () => {
-    const p: InboxPending = { messages: 0, comments: 0, notifications: 0, follows: 0, digests: 0 };
+  it("shows empty message when all empty", () => {
+    const p: InboxPending = { messages: [], digests: [] };
     const out = renderInboxPending(p);
     expect(out).toContain("keine ungelesenen");
   });

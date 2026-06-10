@@ -81,11 +81,11 @@ export interface ItemInfo {
 }
 
 export interface InboxPending {
-  messages: number;
-  comments: number;
-  notifications: number;
-  follows: number;
-  digests: number;
+  messages: any[];
+  comments?: any[];
+  notifications?: any[];
+  follows?: any[];
+  digests: any[];
 }
 
 export interface ProfileInfo {
