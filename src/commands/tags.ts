@@ -9,9 +9,9 @@ export async function doTagsAdd(itemId: number, tags: string): Promise<string> {
 
 export async function doTagsTop(): Promise<string> {
   const { client } = createCliContext();
-  const data = await client.req<{ tags: Tag[] }>("GET", "/tags/top");
+  const data = await client.req<{ tags: string[] }>("GET", "/tags/top");
   if (!data.tags?.length) return "Keine Top-Tags gefunden.";
-  return data.tags.slice(0, 30).map((t, i) => `  ${(i + 1).toString().padStart(2)}. #${t.tag}`).join("\n");
+  return data.tags.slice(0, 50).map((t, i) => `  ${(i + 1).toString().padStart(2)}. ${t}`).join("\n");
 }
 
 export async function tagsAddCommand(itemId: string, tags: string): Promise<void> {

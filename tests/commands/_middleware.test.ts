@@ -14,7 +14,7 @@ describe("createCliContext", () => {
 
   it("returns Pr0Client instance", () => {
     vi.mocked(readAuth).mockReturnValue({
-      pp: "x", me: "y", csrf: "z",
+      pp: "x", me: "y", nonce: "z",
       user: { name: "u", identifier: "i", mark: 0, score: 0 },
       fetchedAt: "", validUntil: "",
     });

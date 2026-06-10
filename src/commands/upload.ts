@@ -42,7 +42,6 @@ export async function doUpload(file: string, tags: string, comment?: string, sch
     method: "POST",
     headers: {
       Cookie: client.cookieStr,
-      "X-XSRF-Token": client.csrf,
       "User-Agent": "pr0-cli/0.1",
     },
     body,

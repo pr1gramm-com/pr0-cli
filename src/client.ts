@@ -3,11 +3,11 @@ import { ApiError } from "./errors.js";
 
 export class Pr0Client {
   readonly cookieStr: string;
-  readonly csrf: string;
+  readonly nonce: string;
 
   constructor(auth: AuthConfig) {
     this.cookieStr = `pp=${auth.pp}; me=${auth.me}`;
-    this.csrf = auth.csrf;
+    this.nonce = auth.nonce;
   }
 
   async req<T>(method: "GET" | "POST", path: string, body?: Record<string, string>): Promise<T> {
@@ -17,14 +17,11 @@ export class Pr0Client {
       "User-Agent": "pr0-cli/0.1",
     };
 
-    if (method === "POST") {
-      headers["X-XSRF-Token"] = this.csrf;
-      headers["Content-Type"] = "application/x-www-form-urlencoded";
-    }
-
     const init: RequestInit = { method, headers };
+
     if (body && method === "POST") {
-      init.body = new URLSearchParams(body).toString();
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      init.body = new URLSearchParams({ ...body, _nonce: this.nonce }).toString();
     }
 
     const res = await fetch(url, init);

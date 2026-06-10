@@ -7,13 +7,13 @@ export function findCdpPorts(): number[] {
   return CDP_PORTS;
 }
 
-export function extractCsrfFromMe(meCookie: string): string {
+export function extractNonceFromMe(meCookie: string): string {
   const decoded = decodeURIComponent(meCookie);
   const parsed = JSON.parse(decoded);
-  if (!parsed.pp || typeof parsed.pp !== "string") {
-    throw new InputError("me-Cookie enth\u00E4lt kein pp-Feld (CSRF-Token)");
+  if (!parsed.id || typeof parsed.id !== "string" || parsed.id.length < 16) {
+    throw new InputError("me-Cookie enth\u00E4lt kein g\u00FCltiges id-Feld (CSRF-Nonce)");
   }
-  return parsed.pp;
+  return parsed.id.slice(0, 16);
 }
 
 export async function validateSession(cookieStr: string): Promise<UserMeResponse> {
@@ -105,12 +105,12 @@ export async function findPr0Tab(port: number): Promise<CdpTab | null> {
 export async function buildAuthConfig(pp: string, me: string): Promise<AuthConfig> {
   const cookieStr = `pp=${pp}; me=${me}`;
   const user = await validateSession(cookieStr);
-  const csrf = extractCsrfFromMe(me);
+  const nonce = extractNonceFromMe(me);
 
   return {
     pp,
     me,
-    csrf,
+    nonce,
     user: { name: user.name, identifier: user.identifier, mark: user.mark, score: user.score },
     fetchedAt: new Date().toISOString(),
     validUntil: new Date(Date.now() + 180 * 24 * 3600 * 1000).toISOString(),

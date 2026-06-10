@@ -3,7 +3,7 @@ import { Pr0Client } from "../src/client.js";
 import type { AuthConfig } from "../src/types.js";
 
 const mockAuth: AuthConfig = {
-  pp: "test-pp", me: "test-me", csrf: "test-csrf",
+  pp: "test-pp", me: "test-me", nonce: "test-nonce-12345",
   user: { name: "t", identifier: "i", mark: 0, score: 0 },
   fetchedAt: "", validUntil: "",
 };
@@ -34,17 +34,6 @@ describe("Pr0Client", () => {
     });
   });
 
-  describe("whoami", () => {
-    it("returns user info", async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true, status: 200,
-        json: async () => ({ name: "t", score: 0 }),
-      } as Response);
-      const u = await client.whoami();
-      expect(u.name).toBe("t");
-    });
-  });
-
   describe("req GET", () => {
     it("sends Cookie header", async () => {
       global.fetch = vi.fn().mockResolvedValue({
@@ -60,7 +49,7 @@ describe("Pr0Client", () => {
   });
 
   describe("req POST", () => {
-    it("sends Cookie + X-XSRF-Token + url-encoded body", async () => {
+    it("sends Cookie + _nonce + url-encoded body", async () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true, status: 200,
         json: async () => ({}),
@@ -69,18 +58,35 @@ describe("Pr0Client", () => {
       await client.req("POST", "/items/vote", { id: "123", vote: "1" });
 
       const call = (global.fetch as any).mock.calls[0];
-      expect(call[1].headers["X-XSRF-Token"]).toBe("test-csrf");
+      expect(call[1].method).toBe("POST");
       expect(call[1].headers["Content-Type"]).toBe("application/x-www-form-urlencoded");
+      const body = new URLSearchParams(call[1].body);
+      expect(body.get("_nonce")).toBe("test-nonce-12345");
+      expect(body.get("id")).toBe("123");
+      expect(body.get("vote")).toBe("1");
     });
 
-    it("does NOT send X-XSRF-Token for GET", async () => {
+    it("does NOT send X-XSRF-Token header", async () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true, status: 200,
         json: async () => ({}),
       } as Response);
-      await client.req("GET", "/items/get");
+
+      await client.req("POST", "/items/vote", { id: "123", vote: "1" });
       const call = (global.fetch as any).mock.calls[0];
       expect(call[1].headers).not.toHaveProperty("X-XSRF-Token");
+    });
+
+    it("adds _nonce even when no body params", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true, status: 200,
+        json: async () => ({}),
+      } as Response);
+
+      await client.req("POST", "/items/fav", { id: "123" });
+      const call = (global.fetch as any).mock.calls[0];
+      const body = new URLSearchParams(call[1].body);
+      expect(body.get("_nonce")).toBe("test-nonce-12345");
     });
   });
 

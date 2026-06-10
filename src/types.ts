@@ -11,7 +11,7 @@ export const FLAGS = {
 export interface AuthConfig {
   pp: string;
   me: string;
-  csrf: string;
+  nonce: string;         // first 16 hex chars of me.id (CSRF nonce)
   user: { name: string; identifier: string; mark: number; score: number };
   fetchedAt: string;
   validUntil: string;
