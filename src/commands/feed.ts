@@ -14,12 +14,6 @@ export async function doFeed(opts: {
   const data = await client.req<FeedResult>("GET", `/items/get?${params.toString()}`);
 
   if (data.items.length === 0) return "Keine Items gefunden.";
-
-  // Normalize items: ensure tags array exists
-  for (const item of data.items) {
-    if (!item.tags) (item as any).tags = [];
-  }
-
   return renderItemTable(data.items) + `\n  ${data.items.length} Items, atEnd=${data.atEnd}`;
 }
 

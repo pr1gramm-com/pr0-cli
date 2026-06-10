@@ -17,9 +17,9 @@ export function formatVotes(up: number, down: number): string {
 
 export function renderItemTable(items: Item[]): string {
   const table = new Table({
-    head: ["ID", "Score", "User", "Tags", "Zeit"],
+    head: ["ID", "Score", "User", "Zeit"],
     style: { head: ["bold"] },
-    colWidths: [10, 12, 18, 40, 14],
+    colWidths: [10, 12, 30, 14],
   });
 
   for (const item of items) {
@@ -27,7 +27,6 @@ export function renderItemTable(items: Item[]): string {
       String(item.id),
       formatVotes(item.up, item.down),
       item.user,
-      item.tags.slice(0, 5).map(t => t.tag).join(", "),
       formatRelativeTime(item.created),
     ]);
   }
