@@ -172,9 +172,10 @@ export function createProgram(): Command {
     .description("Bild/Video hochladen")
     .requiredOption("--tags <tags>", "Tags (kommagetrennt)")
     .option("--comment <text>", "Kommentar")
-    .option("--schedule <date>", "Planungsdatum (YYYY-MM-DD)")
+    .option("--schedule <datetime>", "Planen: \"YYYY-MM-DD HH:MM\" (Uhrzeit optional, Default 12:00)")
+    .option("--no-check-similar", "Repost-Check überspringen")
     .action(async (file, opts) => {
-      try { await uploadCommand(file, opts.tags, opts.comment, opts.schedule); }
+      try { await uploadCommand(file, opts.tags, opts.comment, opts.schedule, opts.checkSimilar); }
       catch (err) { handleError(err); }
     });
 

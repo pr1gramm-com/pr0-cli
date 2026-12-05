@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
 interface UploadKey { key: string }
-interface PostResult { item: { id: number } }
+interface PostResult {
+  item?: { id: number };
+  similar?: { id: number }[];
+  error?: string | null;
+  msg?: string | null;
+}
 
 const MIME_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -20,7 +25,7 @@ function mimeFor(file: string): string {
   return MIME_TYPES[ext] ?? "image/jpeg";
 }
 
-export async function doUpload(file: string, tags: string, comment?: string, schedule?: string): Promise<string> {
+export async function doUpload(file: string, tags: string, comment?: string, schedule?: string, checkSimilar = true): Promise<string> {
   const { client } = createCliContext();
   const data = readFileSync(file);
 
@@ -47,6 +52,7 @@ export async function doUpload(file: string, tags: string, comment?: string, sch
 
   // Step 2: Post item
   const body: Record<string, string> = { key, tags };
+  if (checkSimilar) body.checkSimilar = "1";
   if (comment) body.comment = comment;
   if (schedule) {
     const [date, time] = schedule.split(" ");
@@ -55,9 +61,15 @@ export async function doUpload(file: string, tags: string, comment?: string, sch
   }
 
   const result = await client.req<PostResult>("POST", "/items/post", body);
+  if (result.similar?.length) {
+    const links = result.similar.map((s) => `https://pr0gramm.com/new/${s.id}`).join("\n  ");
+    throw new Error(`Ähnliche Posts gefunden, nicht gepostet (--no-check-similar zum Erzwingen):\n  ${links}`);
+  }
+  if (result.error) throw new Error(`Post-Fehler: ${result.msg ?? result.error}`);
+  if (!result.item) return `✓ Upload eingeplant: ${body.scheduleDate} ${body.scheduleTime}`;
   return `✓ Upload erfolgreich: https://pr0gramm.com/new/${result.item.id}`;
 }
 
-export async function uploadCommand(file: string, tags: string, comment?: string, schedule?: string): Promise<void> {
-  console.log(await doUpload(file, tags, comment, schedule));
+export async function uploadCommand(file: string, tags: string, comment?: string, schedule?: string, checkSimilar = true): Promise<void> {
+  console.log(await doUpload(file, tags, comment, schedule, checkSimilar));
 }
