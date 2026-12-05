@@ -46,7 +46,7 @@ export function createProgram(): Command {
   program
     .command("status")
     .description("Login-Status anzeigen")
-    .action(() => { statusCommand(); });
+    .action(async () => { await statusCommand(); });
 
   program
     .command("feed")

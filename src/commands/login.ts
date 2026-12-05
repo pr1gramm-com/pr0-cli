@@ -2,6 +2,7 @@ import chalk from "chalk";
 import { findCdpPorts, findPr0Tab, fetchCookiesViaCdp, buildAuthConfig } from "../auth.js";
 import { writeAuth, clearAuth, readAuth } from "../config.js";
 import { AuthError } from "../errors.js";
+import { Pr0Client } from "../client.js";
 
 export async function doLogin(manual: boolean): Promise<void> {
   if (manual) {
@@ -36,7 +37,7 @@ export function doLogout(): void {
   console.log("Ausgeloggt.");
 }
 
-export function doStatus(): void {
+export async function doStatus(): Promise<void> {
   const auth = readAuth();
   if (!auth) {
     console.log("Nicht eingeloggt. Run `pr0 login`");
@@ -50,6 +51,10 @@ export function doStatus(): void {
   console.log(`Mark: ${auth.user.mark}  |  Benis: ${auth.user.score.toLocaleString()}`);
   console.log(`Session gültig bis: ${valid.toLocaleDateString()} (${daysLeft} Tage)`);
   if (daysLeft < 7) console.log(chalk.yellow("  Session läuft bald ab. Run `pr0 login` zum erneuern."));
+  if (!(await new Pr0Client(auth).validate())) {
+    console.log(chalk.red("  Server lehnt die Session ab. Run `pr0 login`."));
+    process.exitCode = 1;
+  }
 }
 
 // Command wrappers
@@ -61,6 +66,6 @@ export function logoutCommand(): void {
   doLogout();
 }
 
-export function statusCommand(): void {
-  doStatus();
+export async function statusCommand(): Promise<void> {
+  await doStatus();
 }
