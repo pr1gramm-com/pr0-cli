@@ -84,6 +84,36 @@ export async function fetchCookiesViaCdp(port: number, tabWsUrl: string): Promis
   });
 }
 
+const BROWSE_SCRIPT = `
+await page.goto("https://pr0gramm.com/");
+const c = await page.evaluate(() => Object.fromEntries(document.cookie.split("; ").map(x => [x.slice(0, x.indexOf("=")), x.slice(x.indexOf("=") + 1)])));
+await page.close();
+return { pp: c.pp ?? null, me: c.me ?? null };
+`;
+
+// Reads the session from the user's real browser via the `browse` extension (no debug port, no restart).
+export async function fetchCookiesViaBrowse(): Promise<{ pp: string; me: string }> {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "pr0-browse-"));
+  const file = join(dir, "cookies.js");
+  writeFileSync(file, BROWSE_SCRIPT);
+  let out: string;
+  try {
+    out = execFileSync("browse", ["execute", "--file", file], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
+  } catch (err) {
+    throw new NetworkError(`browse nicht erreichbar: ${(err as Error).message.split("\n")[0]}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const line = out.split("\n").find((l) => l.startsWith("{"));
+  const parsed = line ? (JSON.parse(line) as { pp: string | null; me: string | null }) : null;
+  if (!parsed?.pp || !parsed.me) throw new AuthError("Keine pr0gramm-Cookies im Browser gefunden. Bitte auf pr0gramm.com einloggen.");
+  return { pp: parsed.pp, me: parsed.me };
+}
+
 export interface CdpTab {
   id: string;
   url: string;

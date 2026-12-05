@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import { findCdpPorts, findPr0Tab, fetchCookiesViaCdp, buildAuthConfig } from "../auth.js";
+import { findCdpPorts, findPr0Tab, fetchCookiesViaCdp, fetchCookiesViaBrowse, buildAuthConfig } from "../auth.js";
 import { writeAuth, clearAuth, readAuth } from "../config.js";
 import { AuthError } from "../errors.js";
 import { Pr0Client } from "../client.js";
@@ -25,11 +25,11 @@ export async function doLogin(manual: boolean): Promise<void> {
     }
   }
 
-  throw new AuthError(
-    "Kein pr0gramm-Tab im Browser gefunden.\n" +
-    "  Stelle sicher, dass Brave/Chrome mit --remote-debugging-port=9222 läuft\n" +
-    "  und https://pr0gramm.com geöffnet und eingeloggt ist."
-  );
+  console.log("  Kein Debug-Port, versuche browse-Extension...");
+  const { pp, me } = await fetchCookiesViaBrowse();
+  const auth = await buildAuthConfig(pp, me);
+  writeAuth(auth);
+  console.log(chalk.green(`\n✓ Eingeloggt als ${auth.user.name} (mark ${auth.user.mark}, ${auth.user.score.toLocaleString()} Benis)`));
 }
 
 export function doLogout(): void {

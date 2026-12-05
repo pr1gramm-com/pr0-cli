@@ -37,7 +37,7 @@ describe("doUpload", () => {
   });
 
   it("throws with links when similar items exist", async () => {
-    mockPost({ similar: [{ id: 7 }] });
+    mockPost({ success: false, error: "similar", similar: [{ id: 7 }] });
     await expect(doUpload(file, "sfw")).rejects.toThrow("/new/7");
   });
 
@@ -45,6 +45,16 @@ describe("doUpload", () => {
     const f = mockPost({ item: { id: 1 } });
     await doUpload(file, "sfw", undefined, undefined, false);
     expect(postBody(f).has("checkSimilar")).toBe(false);
+  });
+
+  it("treats a response with item as success even if similar is set", async () => {
+    mockPost({ item: { id: 5 }, similar: [{ id: 7 }] });
+    await expect(doUpload(file, "sfw")).resolves.toContain("/new/5");
+  });
+
+  it("fails on unexpected response without item or schedule", async () => {
+    mockPost({});
+    await expect(doUpload(file, "sfw")).rejects.toThrow("kein Item");
   });
 
   it("reports scheduled post without item", async () => {

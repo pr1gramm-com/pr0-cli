@@ -31,7 +31,7 @@ export function createProgram(): Command {
 
   program
     .command("login")
-    .description("Session vom Browser holen (CDP Port 9222)")
+    .description("Session vom Browser holen (CDP Port 9222, sonst browse-Extension)")
     .option("--manual", "Cookies manuell eingeben")
     .action(async () => {
       try { await loginCommand(); }
